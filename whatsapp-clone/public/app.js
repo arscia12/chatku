@@ -6,6 +6,17 @@ let activeContact = null; // { id, username, online }
 let contacts = [];
 let typingTimeout = null;
 
+// Setiap kali socket tersambung (pertama kali ATAU nyambung ulang setelah putus,
+// misalnya karena server sempat restart/redeploy), kirim ulang identitas login.
+// Tanpa ini, server jadi "lupa" siapa yang online walau tampilan di layar masih
+// bilang online -- akibatnya pesan/panggilan yang dikirim ke/dari user itu gagal diam-diam.
+socket.on('connect', () => {
+  if (me) {
+    socket.emit('identify', me.token);
+    loadContacts(); // sinkronkan ulang status online & pesan yang mungkin terlewat saat putus
+  }
+});
+
 // ===== Elemen DOM =====
 const loginScreen = document.getElementById('login-screen');
 const appScreen = document.getElementById('app-screen');
