@@ -1106,11 +1106,11 @@ socket.on('group_removed', ({ groupId }) => {
 const ICE_SERVERS = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
-    // TURN server komunitas gratis, cadangan kalau koneksi langsung gagal
-    // (misal kedua HP di jaringan/NAT yang berbeda). Untuk pemakaian jangka
-    // panjang yang lebih andal, sebaiknya daftar TURN sendiri (mis. metered.ca).
-    { urls: 'stun:freestun.net:3478' },
-    { urls: 'turn:freestun.net:3478', username: 'free', credential: 'free' }
+    { urls: 'stun:stun.relay.metered.ca:80' },
+    { urls: 'turn:global.relay.metered.ca:80', username: 'fa825b06343d56f03ae646ef', credential: 'MUUaQJC/jKpK8FM9' },
+    { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: 'fa825b06343d56f03ae646ef', credential: 'MUUaQJC/jKpK8FM9' },
+    { urls: 'turn:global.relay.metered.ca:443', username: 'fa825b06343d56f03ae646ef', credential: 'MUUaQJC/jKpK8FM9' },
+    { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: 'fa825b06343d56f03ae646ef', credential: 'MUUaQJC/jKpK8FM9' }
   ]
 };
 
