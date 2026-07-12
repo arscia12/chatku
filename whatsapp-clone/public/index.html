@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ChatKu</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== LAYAR LOGIN / DAFTAR ===== -->
+  <div id="login-screen" class="screen login-screen">
+    <div class="login-card">
+      <div class="login-logo">💬</div>
+      <h1>ChatKu</h1>
+      <p class="login-sub" id="auth-subtitle">Masuk untuk mulai mengobrol</p>
+
+      <!-- Form Masuk -->
+      <form id="login-form" class="auth-form">
+        <input type="text" id="login-username" placeholder="Nama pengguna" autocomplete="username" required maxlength="20">
+        <input type="password" id="login-password" placeholder="Password" autocomplete="current-password" required>
+        <button type="submit">Masuk</button>
+      </form>
+
+      <!-- Form Daftar -->
+      <form id="register-form" class="auth-form hidden">
+        <input type="text" id="register-username" placeholder="Nama pengguna" autocomplete="username" required maxlength="20">
+        <input type="password" id="register-password" placeholder="Password (minimal 6 karakter)" autocomplete="new-password" required minlength="6">
+        <button type="submit">Daftar</button>
+      </form>
+
+      <p id="login-error" class="login-error"></p>
+
+      <p class="auth-toggle">
+        <span id="toggle-to-register">Belum punya akun? <a href="#">Daftar di sini</a></span>
+        <span id="toggle-to-login" class="hidden">Sudah punya akun? <a href="#">Masuk di sini</a></span>
+      </p>
+    </div>
+  </div>
+
+  <!-- ===== LAYAR APLIKASI CHAT ===== -->
+  <div id="app-screen" class="screen app-screen hidden">
+    <div class="app-container">
+
+      <!-- Panel Kiri: Daftar Kontak -->
+      <div id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+          <div class="my-profile">
+            <div class="avatar avatar-clickable" id="my-avatar" title="Klik untuk ganti foto profil"></div>
+            <input type="file" id="avatar-input" hidden accept="image/*">
+            <div class="my-info">
+              <span id="my-username"></span>
+              <span id="my-chatku-id" class="my-chatku-id" title="Klik untuk salin ID Anda"></span>
+            </div>
+          </div>
+          <button id="logout-btn" title="Keluar">⏻</button>
+        </div>
+        <div class="search-bar">
+          <input type="text" id="search-contacts" placeholder="Cari kontak/grup">
+          <button id="new-group-btn" title="Buat grup baru">👥</button>
+          <button id="add-contact-btn" title="Tambah kontak baru">＋</button>
+        </div>
+        <form id="add-contact-form" class="add-contact-form hidden">
+          <input type="text" id="add-contact-id" placeholder="Masukkan ChatKu ID teman (mis. AB3XK9M)" maxlength="7" autocomplete="off">
+          <button type="submit">Tambah</button>
+        </form>
+        <p id="add-contact-error" class="add-contact-error"></p>
+        <div id="contacts-list" class="contacts-list"></div>
+      </div>
+
+      <!-- Panel Kanan: Jendela Chat -->
+      <div id="chat-panel" class="chat-panel">
+        <div id="chat-empty" class="chat-empty">
+          <div class="chat-empty-icon">💬</div>
+          <h2>ChatKu Web</h2>
+          <p>Pilih kontak di sebelah kiri untuk mulai mengobrol.</p>
+        </div>
+
+        <div id="chat-active" class="chat-active hidden">
+          <div class="chat-header">
+            <button id="back-btn" class="back-btn">←</button>
+            <div id="chat-header-clickable" class="chat-header-clickable">
+              <div class="avatar" id="chat-avatar"></div>
+              <div class="chat-header-info">
+                <span id="chat-username"></span>
+                <span id="chat-status" class="chat-status"></span>
+              </div>
+            </div>
+            <button id="call-btn" class="call-btn" title="Panggilan suara">📞</button>
+          </div>
+
+          <div id="messages-container" class="messages-container"></div>
+
+          <form id="message-form" class="message-form">
+            <button type="button" id="attach-btn" title="Lampirkan gambar/file">📎</button>
+            <input type="file" id="file-input" hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt">
+            <textarea id="message-input" placeholder="Ketik pesan" rows="1"></textarea>
+            <button type="submit">➤</button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== MODAL PANGGILAN MASUK ===== -->
+  <div id="incoming-call-modal" class="attachment-preview-overlay hidden">
+    <div class="call-modal-card">
+      <div class="avatar" id="incoming-call-avatar"></div>
+      <div class="call-modal-name" id="incoming-call-name"></div>
+      <div class="call-modal-status">Panggilan suara masuk...</div>
+      <div class="call-modal-actions">
+        <button id="reject-call-btn" class="call-action-btn reject" title="Tolak">✕</button>
+        <button id="accept-call-btn" class="call-action-btn accept" title="Terima">📞</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BAR PANGGILAN AKTIF/KELUAR ===== -->
+  <div id="active-call-bar" class="active-call-bar hidden">
+    <div class="avatar" id="active-call-avatar"></div>
+    <div class="active-call-info">
+      <div class="active-call-name" id="active-call-name"></div>
+      <div class="active-call-timer" id="active-call-timer">Menghubungkan...</div>
+    </div>
+    <button id="mute-call-btn" class="call-bar-btn" title="Bisukan mikrofon">🎤</button>
+    <button id="end-call-btn" class="call-bar-btn end" title="Akhiri panggilan">📞</button>
+  </div>
+  <audio id="remote-audio" autoplay></audio>
+
+  <!-- ===== MODAL INFO GRUP (kelola anggota, ganti nama, keluar) ===== -->
+  <div id="group-info-modal" class="attachment-preview-overlay hidden">
+    <div class="group-modal-card group-info-card">
+      <button type="button" id="group-info-close" class="preview-close-btn" title="Tutup">✕</button>
+
+      <div class="group-info-header">
+        <div class="avatar group-avatar" id="group-info-avatar">👥</div>
+        <div id="group-info-name-display" class="group-info-name" title="Klik untuk ganti nama (khusus admin)"></div>
+        <input type="text" id="group-info-name-input" class="hidden" maxlength="40">
+      </div>
+      <p id="group-info-error" class="add-contact-error"></p>
+
+      <p class="group-modal-label">Anggota (<span id="group-info-member-count">0</span>):</p>
+      <div id="group-info-member-list" class="group-member-list"></div>
+
+      <button type="button" id="group-info-add-btn" class="group-create-btn hidden">＋ Tambah Anggota</button>
+      <form id="group-info-add-form" class="add-contact-form hidden">
+        <input type="text" id="group-info-add-id" placeholder="ChatKu ID anggota baru" maxlength="7" autocomplete="off">
+        <button type="submit">Tambah</button>
+      </form>
+
+      <button type="button" id="group-leave-btn" class="group-leave-btn">Keluar dari Grup</button>
+    </div>
+  </div>
+
+  <!-- ===== MODAL BUAT GRUP BARU ===== -->
+  <div id="group-modal" class="attachment-preview-overlay hidden">
+    <div class="group-modal-card">
+      <button type="button" id="group-modal-close" class="preview-close-btn" title="Batal">✕</button>
+      <h3>Buat Grup Baru</h3>
+      <input type="text" id="group-name-input" placeholder="Nama grup" maxlength="40" autocomplete="off">
+      <p class="group-modal-label">Pilih anggota:</p>
+      <div id="group-member-list" class="group-member-list"></div>
+      <p id="group-modal-error" class="add-contact-error"></p>
+      <button type="button" id="group-create-btn" class="group-create-btn">Buat Grup</button>
+    </div>
+  </div>
+
+  <!-- ===== OVERLAY PRATINJAU LAMPIRAN (sebelum dikirim, bisa tambah keterangan) ===== -->
+  <div id="attachment-preview" class="attachment-preview-overlay hidden">
+    <div class="attachment-preview-card">
+      <button type="button" id="preview-close-btn" class="preview-close-btn" title="Batal">✕</button>
+      <div id="preview-content" class="preview-content"></div>
+      <form id="preview-form" class="preview-form">
+        <input type="text" id="preview-caption" placeholder="Tambahkan keterangan (opsional)" autocomplete="off">
+        <button type="submit" id="preview-send-btn">➤</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Dependency (akan di-install ulang otomatis oleh Render lewat "npm install")
+node_modules/
+
+# Database & file upload lokal (tidak perlu ikut ke GitHub, isinya data pribadi hasil testing)
+chat.db
+chat.db-shm
+chat.db-wal
+uploads/*
+!uploads/.gitkeep
+
+# File environment/rahasia (kalau nanti dibuat)
+.env
+
+# File sistem operasi
+.DS_Store
+Thumbs.db
