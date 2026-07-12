@@ -1103,7 +1103,16 @@ socket.on('group_removed', ({ groupId }) => {
 // ===== Panggilan Suara (WebRTC) =====
 // Server hanya menyampaikan "pesan sinyal" (offer/answer/ice candidate) lewat Socket.IO.
 // Suara aslinya mengalir langsung antar browser (peer-to-peer), tidak lewat server.
-const ICE_SERVERS = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+const ICE_SERVERS = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    // TURN server komunitas gratis, cadangan kalau koneksi langsung gagal
+    // (misal kedua HP di jaringan/NAT yang berbeda). Untuk pemakaian jangka
+    // panjang yang lebih andal, sebaiknya daftar TURN sendiri (mis. metered.ca).
+    { urls: 'stun:freestun.net:3478' },
+    { urls: 'turn:freestun.net:3478', username: 'free', credential: 'free' }
+  ]
+};
 
 let peerConnection = null;
 let localStream = null;
@@ -1134,7 +1143,7 @@ function createPeerConnection() {
 
   pc.oniceconnectionstatechange = () => {
     if (['disconnected', 'failed', 'closed'].includes(pc.iceConnectionState)) {
-      endCall(false);
+      endCall(true); // kabari lawan bicara juga, jangan biarkan mereka "menggantung"
     }
   };
 
