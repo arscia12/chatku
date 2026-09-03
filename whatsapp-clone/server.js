@@ -25,7 +25,7 @@ app.use(express.json());
 
 // Konfigurasi upload: nama file diacak supaya tidak bentrok/ketebak,
 // ekstensi asli dipertahankan agar tetap bisa dibuka dengan benar.
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB (dinaikkan supaya video pendek bisa terkirim)
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, UPLOADS_DIR),
   filename: (req, file, cb) => {
@@ -77,24 +77,26 @@ function authenticate(req, res, next) {
 
 // ---------- REST API ----------
 
-// Upload gambar/file — mengembalikan URL yang bisa dipakai saat mengirim pesan
+// Upload gambar/video/file — mengembalikan URL yang bisa dipakai saat mengirim pesan
 app.post('/api/upload', authenticate, (req, res) => {
   upload.single('file')(req, res, (err) => {
     if (err) {
       const message = err.code === 'LIMIT_FILE_SIZE'
-        ? 'Ukuran file maksimal 10MB'
+        ? 'Ukuran file maksimal 50MB'
         : (err.message || 'Gagal mengunggah file');
       return res.status(400).json({ error: message });
     }
     if (!req.file) {
       return res.status(400).json({ error: 'Tidak ada file yang dikirim' });
     }
-    const isImage = req.file.mimetype.startsWith('image/');
+    let type = 'file';
+    if (req.file.mimetype.startsWith('image/')) type = 'image';
+    else if (req.file.mimetype.startsWith('video/')) type = 'video';
     res.json({
       url: `/uploads/${req.file.filename}`,
       name: req.file.originalname,
       size: req.file.size,
-      type: isImage ? 'image' : 'file'
+      type
     });
   });
 });
@@ -538,7 +540,7 @@ io.on('connection', (socket) => {
   socket.on('send_message', ({ receiverId, groupId, content, messageType, fileUrl, fileName, fileSize }) => {
     if (!currentUserId) return; // belum ter-autentikasi
 
-    const type = messageType === 'image' || messageType === 'file' ? messageType : 'text';
+    const type = ['image', 'video', 'file'].includes(messageType) ? messageType : 'text';
     if (type === 'text' && (!content || !content.trim())) return;
     if (type !== 'text' && !fileUrl) return;
     const cleanContent = type === 'text' ? content.trim() : (content || '').trim();

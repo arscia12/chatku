@@ -406,7 +406,7 @@ body {
 }
 .message-form button[type="submit"]:hover { background: var(--wa-teal); }
 
-/* Bubble berisi gambar */
+/* Bubble berisi gambar/video */
 .msg-bubble.has-image { padding: 4px; }
 .msg-bubble.has-image img {
   max-width: 180px;
@@ -415,6 +415,13 @@ body {
   border-radius: 6px;
   display: block;
   cursor: pointer;
+}
+.msg-bubble.has-image video {
+  max-width: 260px;
+  width: 100%;
+  border-radius: 6px;
+  display: block;
+  background: #000;
 }
 .msg-bubble.has-image .msg-time {
   padding: 4px 6px 0;

@@ -381,6 +381,9 @@ function lastMessagePreviewHtml(item) {
   if (lastMessage.type === 'image') {
     return lastMessage.content ? `${prefix}📷 ${escapeHtml(lastMessage.content)}` : `${prefix}📷 Foto`;
   }
+  if (lastMessage.type === 'video') {
+    return lastMessage.content ? `${prefix}🎥 ${escapeHtml(lastMessage.content)}` : `${prefix}🎥 Video`;
+  }
   if (lastMessage.type === 'file') {
     return lastMessage.content ? `${prefix}📎 ${escapeHtml(lastMessage.content)}` : `${prefix}📎 File`;
   }
@@ -569,6 +572,15 @@ function renderMessage(msg, isGroup) {
       ${captionHtml}
       <span class="msg-time">${formatTime(msg.created_at)} ${ticks}</span>
     `;
+  } else if (type === 'video') {
+    bubble.classList.add('has-image'); // pakai batas lebar yang sama seperti gambar
+    const captionHtml = msg.content ? `<div class="image-caption">${escapeHtml(msg.content)}</div>` : '';
+    bubble.innerHTML = `
+      ${senderLabel}
+      <video src="${msg.file_url}" controls preload="metadata"></video>
+      ${captionHtml}
+      <span class="msg-time">${formatTime(msg.created_at)} ${ticks}</span>
+    `;
   } else if (type === 'file') {
     const captionHtml = msg.content ? `<div class="file-caption">${escapeHtml(msg.content)}</div>` : '';
     bubble.innerHTML = `
@@ -608,8 +620,8 @@ fileInput.addEventListener('change', () => {
   fileInput.value = ''; // reset agar file yang sama bisa dipilih lagi nanti
   if (!file || !activeContact) return;
 
-  if (file.size > 10 * 1024 * 1024) {
-    alert('Ukuran file maksimal 10MB');
+  if (file.size > 50 * 1024 * 1024) {
+    alert('Ukuran file maksimal 50MB');
     return;
   }
 
@@ -619,10 +631,14 @@ fileInput.addEventListener('change', () => {
 
 function openAttachmentPreview(file) {
   const isImage = file.type.startsWith('image/');
+  const isVideo = file.type.startsWith('video/');
 
   if (isImage) {
     pendingPreviewUrl = URL.createObjectURL(file);
     previewContent.innerHTML = `<img src="${pendingPreviewUrl}" alt="Pratinjau gambar">`;
+  } else if (isVideo) {
+    pendingPreviewUrl = URL.createObjectURL(file);
+    previewContent.innerHTML = `<video src="${pendingPreviewUrl}" controls style="max-width:100%; max-height:60vh;"></video>`;
   } else {
     previewContent.innerHTML = `
       <div class="preview-file-info">
