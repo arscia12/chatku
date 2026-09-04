@@ -11,12 +11,19 @@ const db = require('./database');
 
 const app = express();
 const server = http.createServer(app);
+// Naikkan timeout bawaan Node.js (default 2 menit) supaya upload file/video besar
+// tidak keburu diputus server sebelum selesai terkirim.
+server.timeout = 5 * 60 * 1000; // 5 menit
+server.headersTimeout = 5 * 60 * 1000 + 5000;
+server.requestTimeout = 5 * 60 * 1000;
 const io = new Server(server);
 
-// Pastikan folder uploads ada
-const UPLOADS_DIR = path.join(__dirname, 'uploads');
+// Pastikan folder uploads ada -- disimpan di Volume permanen (DATA_DIR) kalau ada,
+// supaya file yang di-upload tidak ikut hilang saat server restart/redeploy.
+const DATA_DIR = process.env.DATA_DIR || __dirname;
+const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR);
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
 
 app.use(express.static(path.join(__dirname, 'public')));

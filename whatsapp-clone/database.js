@@ -1,7 +1,15 @@
 const Database = require('better-sqlite3');
 const path = require('path');
+const fs = require('fs');
 
-const db = new Database(path.join(__dirname, 'chat.db'));
+// Kalau ada DATA_DIR (di-set lewat environment variable, arahnya ke Volume permanen di Railway),
+// simpan database di situ supaya tidak ikut hilang saat server restart/redeploy.
+// Kalau tidak ada (misal saat development lokal), tetap simpan di folder proyek seperti biasa.
+const DATA_DIR = process.env.DATA_DIR || __dirname;
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+const db = new Database(path.join(DATA_DIR, 'chat.db'));
 
 db.pragma('journal_mode = WAL');
 
