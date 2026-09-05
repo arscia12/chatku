@@ -525,6 +525,30 @@ body {
 .preview-file-info .file-icon-big { font-size: 56px; }
 .preview-file-info .file-name-big { font-size: 15px; font-weight: 600; text-align: center; word-break: break-all; }
 .preview-file-info .file-size-big { font-size: 13px; color: rgba(255,255,255,0.6); }
+.upload-progress-wrap {
+  padding: 10px 16px 0;
+  background: #F0F2F5;
+}
+.upload-progress-track {
+  height: 6px;
+  background: #DADCE0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.upload-progress-bar {
+  height: 100%;
+  background: var(--wa-light-green);
+  width: 0%;
+  transition: width 0.2s ease;
+}
+.upload-progress-text {
+  display: block;
+  font-size: 12px;
+  color: var(--wa-text-gray);
+  padding: 4px 0 8px;
+  text-align: center;
+}
+
 .preview-form {
   display: flex;
   gap: 10px;
@@ -698,6 +722,51 @@ body {
   cursor: pointer;
 }
 .group-leave-btn:hover { background: #FFF0F0; }
+
+/* ===== Admin Panel ===== */
+.admin-panel-btn {
+  background: none; border: none; color: white;
+  font-size: 18px; cursor: pointer; opacity: 0.9;
+}
+.admin-panel-btn:hover { opacity: 1; }
+
+.admin-panel-card { width: 440px; }
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--wa-border);
+}
+.admin-tab-btn {
+  padding: 8px 14px;
+  border: none;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--wa-text-gray);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.admin-tab-btn.active { color: var(--wa-dark-green); border-bottom-color: var(--wa-light-green); }
+.admin-tab-content.hidden { display: none; }
+
+.admin-user-list { max-height: 320px; }
+.admin-user-item-info { flex: 1; min-width: 0; }
+.admin-user-name { font-size: 14px; font-weight: 600; }
+.admin-user-meta { font-size: 12px; color: var(--wa-text-gray); }
+
+.admin-broadcast-text {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--wa-border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+  margin-bottom: 8px;
+  outline: none;
+}
+.admin-broadcast-text:focus { border-color: var(--wa-teal); }
 
 /* ===== Panggilan Suara (WebRTC) ===== */
 .call-btn {

@@ -67,6 +67,15 @@ const groupInfoAddForm = document.getElementById('group-info-add-form');
 const groupInfoAddId = document.getElementById('group-info-add-id');
 const groupLeaveBtn = document.getElementById('group-leave-btn');
 
+const adminPanelBtn = document.getElementById('admin-panel-btn');
+const adminPanelModal = document.getElementById('admin-panel-modal');
+const adminPanelClose = document.getElementById('admin-panel-close');
+const adminUserCount = document.getElementById('admin-user-count');
+const adminUserList = document.getElementById('admin-user-list');
+const adminBroadcastText = document.getElementById('admin-broadcast-text');
+const adminBroadcastStatus = document.getElementById('admin-broadcast-status');
+const adminBroadcastSend = document.getElementById('admin-broadcast-send');
+
 const callBtn = document.getElementById('call-btn');
 const incomingCallModal = document.getElementById('incoming-call-modal');
 const incomingCallAvatar = document.getElementById('incoming-call-avatar');
@@ -98,6 +107,9 @@ const previewForm = document.getElementById('preview-form');
 const previewCaption = document.getElementById('preview-caption');
 const previewSendBtn = document.getElementById('preview-send-btn');
 const previewCloseBtn = document.getElementById('preview-close-btn');
+const uploadProgressWrap = document.getElementById('upload-progress-wrap');
+const uploadProgressBar = document.getElementById('upload-progress-bar');
+const uploadProgressText = document.getElementById('upload-progress-text');
 
 // ===== Helper =====
 function initials(name) {
@@ -230,6 +242,7 @@ function enterApp() {
   setAvatarEl(myAvatar, me);
   myUsername.textContent = me.username;
   myChatkuId.textContent = `ID: ${me.chatkuId}`;
+  adminPanelBtn.classList.toggle('hidden', !me.isAdmin);
   socket.emit('identify', me.token);
   loadContacts();
 }
@@ -666,6 +679,62 @@ function closeAttachmentPreview() {
 
 previewCloseBtn.addEventListener('click', closeAttachmentPreview);
 
+// Upload file pakai XMLHttpRequest (bukan fetch) supaya bisa dapat progress %,
+// plus percobaan ulang otomatis kalau gagal di tengah jalan (misal koneksi sempat putus).
+function uploadFileOnce(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    xhr.open('POST', '/api/upload');
+    xhr.setRequestHeader('Authorization', `Bearer ${me.token}`);
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) {
+        onProgress(Math.round((e.loaded / e.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      let data;
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch (err) {
+        return reject(new Error('Respons server tidak valid'));
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data);
+      } else {
+        reject(new Error(data.error || 'Gagal mengunggah file'));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error('NETWORK_ERROR'));
+    xhr.ontimeout = () => reject(new Error('NETWORK_ERROR'));
+    xhr.timeout = 4 * 60 * 1000; // 4 menit, di bawah batas timeout server
+
+    xhr.send(formData);
+  });
+}
+
+async function uploadFileWithRetry(file, onProgress, maxRetries = 2) {
+  let lastError;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      if (attempt > 0 && onProgress) {
+        onProgress(0, `Percobaan ke-${attempt + 1}...`);
+      }
+      return await uploadFileOnce(file, onProgress);
+    } catch (err) {
+      lastError = err;
+      // Hanya coba ulang kalau ini masalah jaringan (bukan error dari server, mis. "file terlalu besar")
+      if (err.message !== 'NETWORK_ERROR') throw err;
+    }
+  }
+  throw new Error('Gagal mengunggah setelah beberapa kali percobaan. Coba cek koneksi internet atau kompres dulu file/videonya.');
+}
+
 previewForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!pendingFile || !activeContact) return;
@@ -674,27 +743,20 @@ previewForm.addEventListener('submit', async (e) => {
   const caption = previewCaption.value.trim();
 
   previewSendBtn.disabled = true;
+  uploadProgressWrap.classList.remove('hidden');
+  uploadProgressBar.style.width = '0%';
+  uploadProgressText.textContent = 'Mengunggah... 0%';
+
   try {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    const res = await fetch('/api/upload', {
-      method: 'POST',
-      headers: authHeaders(), // jangan set Content-Type manual, browser yang atur boundary FormData
-      body: formData
+    const data = await uploadFileWithRetry(file, (percent, label) => {
+      uploadProgressBar.style.width = `${percent}%`;
+      uploadProgressText.textContent = label || `Mengunggah... ${percent}%`;
     });
-    const data = await res.json();
-
-    if (!res.ok) {
-      alert(data.error || 'Gagal mengunggah file');
-      previewSendBtn.disabled = false;
-      return;
-    }
 
     socket.emit('send_message', {
       ...(activeContact.isGroup ? { groupId: activeContact.id } : { receiverId: activeContact.id }),
       content: caption, // keterangan yang diketik user, boleh kosong
-      messageType: data.type, // 'image' atau 'file'
+      messageType: data.type, // 'image', 'video', atau 'file'
       fileUrl: data.url,
       fileName: data.name,
       fileSize: data.size
@@ -702,9 +764,10 @@ previewForm.addEventListener('submit', async (e) => {
 
     closeAttachmentPreview();
   } catch (err) {
-    alert('Tidak bisa terhubung ke server saat mengunggah file');
+    alert(err.message || 'Tidak bisa terhubung ke server saat mengunggah file');
   } finally {
     previewSendBtn.disabled = false;
+    uploadProgressWrap.classList.add('hidden');
   }
 });
 
@@ -1337,6 +1400,86 @@ function endCall(notifyOther) {
   activeCallBar.classList.add('hidden');
   currentCallPeer = null;
 }
+
+// ===== Admin Panel =====
+adminPanelBtn.addEventListener('click', () => {
+  adminPanelModal.classList.remove('hidden');
+  loadAdminUsers();
+});
+
+adminPanelClose.addEventListener('click', () => {
+  adminPanelModal.classList.add('hidden');
+});
+
+document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.add('hidden'));
+    btn.classList.add('active');
+    document.getElementById(`admin-tab-${btn.dataset.tab}`).classList.remove('hidden');
+  });
+});
+
+async function loadAdminUsers() {
+  adminUserList.innerHTML = '<div class="empty-contacts">Memuat...</div>';
+  try {
+    const res = await fetch('/api/admin/users', { headers: authHeaders() });
+    if (res.status === 401 || res.status === 403) {
+      adminUserList.innerHTML = '<div class="empty-contacts">Tidak diizinkan.</div>';
+      return;
+    }
+    const users = await res.json();
+    adminUserCount.textContent = users.length;
+    adminUserList.innerHTML = '';
+    users.forEach(u => {
+      const row = document.createElement('div');
+      row.className = 'group-member-item';
+      const joined = new Date(u.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+      row.innerHTML = `
+        ${avatarDivHtml(u)}
+        <div class="admin-user-item-info">
+          <div class="admin-user-name">${escapeHtml(u.username)}${u.isAdmin ? ' 🛡️' : ''}</div>
+          <div class="admin-user-meta">ID: ${u.chatkuId} · Gabung ${joined} · ${u.online ? 'Online' : 'Offline'}</div>
+        </div>
+      `;
+      adminUserList.appendChild(row);
+    });
+  } catch (err) {
+    adminUserList.innerHTML = '<div class="empty-contacts">Tidak bisa terhubung ke server.</div>';
+  }
+}
+
+adminBroadcastSend.addEventListener('click', async () => {
+  const content = adminBroadcastText.value.trim();
+  adminBroadcastStatus.style.color = '';
+  adminBroadcastStatus.textContent = '';
+  if (!content) {
+    adminBroadcastStatus.textContent = 'Isi pesan wajib diisi';
+    return;
+  }
+  if (!confirm('Kirim pesan ini ke SEMUA user terdaftar?')) return;
+
+  adminBroadcastSend.disabled = true;
+  try {
+    const res = await fetch('/api/admin/broadcast', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ content })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      adminBroadcastStatus.textContent = data.error || 'Gagal mengirim broadcast';
+      return;
+    }
+    adminBroadcastStatus.style.color = 'var(--wa-teal)';
+    adminBroadcastStatus.textContent = `Berhasil terkirim ke ${data.sentCount} user!`;
+    adminBroadcastText.value = '';
+  } catch (err) {
+    adminBroadcastStatus.textContent = 'Tidak bisa terhubung ke server';
+  } finally {
+    adminBroadcastSend.disabled = false;
+  }
+});
 
 // ===== Auto-login jika sudah ada sesi tersimpan =====
 const existing = loadSession();

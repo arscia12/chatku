@@ -53,6 +53,7 @@
               <span id="my-chatku-id" class="my-chatku-id" title="Klik untuk salin ID Anda"></span>
             </div>
           </div>
+          <button id="admin-panel-btn" class="admin-panel-btn hidden" title="Admin Panel">🛡️</button>
           <button id="logout-btn" title="Keluar">⏻</button>
         </div>
         <div class="search-bar">
@@ -128,6 +129,31 @@
   </div>
   <audio id="remote-audio" autoplay></audio>
 
+  <!-- ===== MODAL ADMIN PANEL ===== -->
+  <div id="admin-panel-modal" class="attachment-preview-overlay hidden">
+    <div class="group-modal-card admin-panel-card">
+      <button type="button" id="admin-panel-close" class="preview-close-btn" title="Tutup">✕</button>
+      <h3>🛡️ Admin Panel</h3>
+
+      <div class="admin-tabs">
+        <button type="button" class="admin-tab-btn active" data-tab="users">Daftar User</button>
+        <button type="button" class="admin-tab-btn" data-tab="broadcast">Kirim ke Semua</button>
+      </div>
+
+      <div id="admin-tab-users" class="admin-tab-content">
+        <p class="group-modal-label"><span id="admin-user-count">0</span> user terdaftar:</p>
+        <div id="admin-user-list" class="group-member-list admin-user-list"></div>
+      </div>
+
+      <div id="admin-tab-broadcast" class="admin-tab-content hidden">
+        <p class="group-modal-label">Pesan ini akan dikirim ke SEMUA user terdaftar:</p>
+        <textarea id="admin-broadcast-text" class="admin-broadcast-text" placeholder="Tulis pesan siaran di sini..." rows="4"></textarea>
+        <p id="admin-broadcast-status" class="add-contact-error"></p>
+        <button type="button" id="admin-broadcast-send" class="group-create-btn">Kirim ke Semua User</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== MODAL INFO GRUP (kelola anggota, ganti nama, keluar) ===== -->
   <div id="group-info-modal" class="attachment-preview-overlay hidden">
     <div class="group-modal-card group-info-card">
@@ -171,6 +197,12 @@
     <div class="attachment-preview-card">
       <button type="button" id="preview-close-btn" class="preview-close-btn" title="Batal">✕</button>
       <div id="preview-content" class="preview-content"></div>
+      <div id="upload-progress-wrap" class="upload-progress-wrap hidden">
+        <div class="upload-progress-track">
+          <div id="upload-progress-bar" class="upload-progress-bar"></div>
+        </div>
+        <span id="upload-progress-text" class="upload-progress-text">Mengunggah... 0%</span>
+      </div>
       <form id="preview-form" class="preview-form">
         <input type="text" id="preview-caption" placeholder="Tambahkan keterangan (opsional)" autocomplete="off">
         <button type="submit" id="preview-send-btn">➤</button>

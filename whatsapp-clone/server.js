@@ -62,6 +62,13 @@ const TOKEN_EXPIRY = '7d';
 // Menyimpan pemetaan userId -> socketId untuk user yang sedang online
 const onlineUsers = new Map(); // userId -> socketId
 
+// Username yang jadi Admin (bisa lihat semua user & kirim broadcast).
+// Diset langsung di sini supaya simpel -- ganti sesuai kebutuhan.
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'Filagaming_Official';
+function isAdminUser(username) {
+  return username === ADMIN_USERNAME;
+}
+
 function generateToken(user) {
   return jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: TOKEN_EXPIRY });
 }
@@ -80,6 +87,16 @@ function authenticate(req, res, next) {
   } catch (err) {
     return res.status(401).json({ error: 'Sesi sudah tidak valid, silakan login ulang' });
   }
+}
+
+// Middleware tambahan: hanya boleh lanjut kalau usernya Admin
+function authenticateAdmin(req, res, next) {
+  authenticate(req, res, () => {
+    if (!isAdminUser(req.user.username)) {
+      return res.status(403).json({ error: 'Khusus Admin' });
+    }
+    next();
+  });
 }
 
 // ---------- REST API ----------
@@ -181,7 +198,7 @@ app.post('/api/register', (req, res) => {
   }
 
   const token = generateToken(user);
-  res.json({ token, ...user });
+  res.json({ token, ...user, isAdmin: isAdminUser(user.username) });
 });
 
 // Masuk dengan akun yang sudah ada
@@ -214,7 +231,7 @@ app.post('/api/login', (req, res) => {
   }
 
   const token = generateToken({ id: user.id, username: user.username });
-  res.json({ token, id: user.id, username: user.username, chatkuId, avatarUrl: user.avatar_url || null });
+  res.json({ token, id: user.id, username: user.username, chatkuId, avatarUrl: user.avatar_url || null, isAdmin: isAdminUser(user.username) });
 });
 
 // Ambil daftar kontak: yang sudah ditambahkan secara sengaja, DITAMBAH siapa pun
@@ -297,6 +314,69 @@ app.post('/api/contacts', authenticate, (req, res) => {
     avatarUrl: target.avatar_url,
     online: onlineUsers.has(target.id)
   });
+});
+
+// ===== Admin Panel =====
+
+// Lihat semua user yang terdaftar (khusus Admin)
+app.get('/api/admin/users', authenticateAdmin, (req, res) => {
+  const users = db.prepare(`
+    SELECT id, username, chatku_id, avatar_url, created_at
+    FROM users
+    ORDER BY created_at DESC
+  `).all();
+
+  const result = users.map(u => ({
+    id: u.id,
+    username: u.username,
+    chatkuId: u.chatku_id,
+    avatarUrl: u.avatar_url,
+    createdAt: u.created_at,
+    online: onlineUsers.has(u.id),
+    isAdmin: isAdminUser(u.username)
+  }));
+  res.json(result);
+});
+
+// Kirim pesan siaran (broadcast) ke SEMUA user terdaftar (khusus Admin)
+app.post('/api/admin/broadcast', authenticateAdmin, (req, res) => {
+  const { content } = req.body;
+  if (!content || !content.trim()) {
+    return res.status(400).json({ error: 'Isi pesan wajib diisi' });
+  }
+  const cleanContent = content.trim();
+  const adminId = req.user.id;
+
+  const targets = db.prepare('SELECT id FROM users WHERE id != ?').all(adminId);
+  const now = Date.now();
+  let sentCount = 0;
+
+  for (const target of targets) {
+    const message = {
+      id: uuidv4(),
+      sender_id: adminId,
+      receiver_id: target.id,
+      content: cleanContent,
+      message_type: 'text',
+      file_url: null,
+      file_name: null,
+      file_size: null,
+      created_at: now,
+      is_read: 0
+    };
+    db.prepare(`
+      INSERT INTO messages (id, sender_id, receiver_id, content, message_type, file_url, file_name, file_size, created_at, is_read)
+      VALUES (@id, @sender_id, @receiver_id, @content, @message_type, @file_url, @file_name, @file_size, @created_at, @is_read)
+    `).run(message);
+
+    const receiverSocketId = onlineUsers.get(target.id);
+    if (receiverSocketId) {
+      io.to(receiverSocketId).emit('receive_message', message);
+    }
+    sentCount++;
+  }
+
+  res.json({ success: true, sentCount });
 });
 
 // ===== Chat Grup =====
