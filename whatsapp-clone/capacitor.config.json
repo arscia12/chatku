@@ -1,1 +1,1 @@
-{ "appId": "com.chatku.app", "appName": "ChatKu", "webDir": "public", "server": { "url": "https://chatku-production-345c.up.railway.app", "cleartext": false } }
+{ "appId": "com.chatku.app", "appName": "Chat Fila", "webDir": "public", "server": { "url": "https://chatku-production-345c.up.railway.app", "cleartext": false } }
